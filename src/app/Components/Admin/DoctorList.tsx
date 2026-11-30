@@ -114,7 +114,9 @@ const DocumentModal = ({
         <div className="mb-3 flex items-center justify-between gap-3 px-1">
           <p className="text-sm font-medium text-zinc-700">
             Document {index + 1}
-            {hasMultiple ? <span className="text-zinc-400"> / {documents.length}</span> : null}
+            {hasMultiple ? (
+              <span className="text-zinc-400"> / {documents.length}</span>
+            ) : null}
           </p>
           <button
             type="button"
@@ -122,8 +124,19 @@ const DocumentModal = ({
             className="inline-flex size-9 items-center justify-center rounded-lg border border-zinc-200 text-zinc-500 transition hover:bg-zinc-100 hover:text-zinc-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600/40"
             aria-label="Close document preview"
           >
-            <svg aria-hidden="true" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M6 6l12 12M18 6 6 18" />
+            <svg
+              aria-hidden="true"
+              className="size-5"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              viewBox="0 0 24 24"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M6 6l12 12M18 6 6 18"
+              />
             </svg>
           </button>
         </div>
@@ -136,8 +149,19 @@ const DocumentModal = ({
               className="absolute left-2 top-1/2 z-10 inline-flex size-10 -translate-y-1/2 items-center justify-center rounded-full border border-zinc-200 bg-white/95 text-zinc-700 shadow-sm transition hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600/40 sm:left-4"
               aria-label="Previous document"
             >
-              <svg aria-hidden="true" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M15 18l-6-6 6-6" />
+              <svg
+                aria-hidden="true"
+                className="size-5"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M15 18l-6-6 6-6"
+                />
               </svg>
             </button>
           ) : null}
@@ -158,8 +182,19 @@ const DocumentModal = ({
               className="absolute right-2 top-1/2 z-10 inline-flex size-10 -translate-y-1/2 items-center justify-center rounded-full border border-zinc-200 bg-white/95 text-zinc-700 shadow-sm transition hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600/40 sm:right-4"
               aria-label="Next document"
             >
-              <svg aria-hidden="true" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M9 18l6-6-6-6" />
+              <svg
+                aria-hidden="true"
+                className="size-5"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M9 18l6-6-6-6"
+                />
               </svg>
             </button>
           ) : null}
@@ -170,16 +205,22 @@ const DocumentModal = ({
 };
 
 const DoctorList = ({ doctors }: { doctors: DoctorType[] }) => {
-  const [preview, setPreview] = useState<{ documents: string[]; index: number } | null>(null);
+  const [preview, setPreview] = useState<{
+    documents: string[];
+    index: number;
+  } | null>(null);
 
   const closePreview = () => setPreview(null);
-  const openPreview = (documents: string[], index: number) => setPreview({ documents, index });
+  const openPreview = (documents: string[], index: number) =>
+    setPreview({ documents, index });
   const showPrev = () =>
     setPreview((current) => {
       if (!current || current.documents.length < 2) return current;
       return {
         ...current,
-        index: (current.index - 1 + current.documents.length) % current.documents.length,
+        index:
+          (current.index - 1 + current.documents.length) %
+          current.documents.length,
       };
     });
   const showNext = () =>
@@ -210,24 +251,49 @@ const DoctorList = ({ doctors }: { doctors: DoctorType[] }) => {
             </thead>
             <tbody className="divide-y divide-zinc-100 bg-white">
               {doctors.map((doctor) => (
-                <tr key={doctor._id} className="align-top transition-colors hover:bg-zinc-50/60">
+                <tr
+                  key={doctor._id}
+                  className="align-top transition-colors hover:bg-zinc-50/60"
+                >
                   <td className="px-5 py-4">
                     <div className="min-w-[220px]">
-                      <p className="text-sm font-semibold text-zinc-900">{doctor.fullName}</p>
-                      <p className="mt-0.5 text-xs text-zinc-500">{doctor.medicalQualification}</p>
-                      <p className="mt-1 text-xs text-zinc-500">{doctor.professionalPhoneNumber}</p>
-                      <p className="mt-0.5 text-xs text-zinc-400">{doctor.currentHospitalAffiliation}</p>
+                      <p className="text-sm font-semibold text-zinc-900">
+                        {doctor.fullName}
+                      </p>
+                      <p className="mt-0.5 text-xs text-zinc-500">
+                        {doctor.medicalQualification}
+                      </p>
+                      <p className="mt-1 text-xs text-zinc-500">
+                        {doctor.professionalPhoneNumber}
+                      </p>
+                      <p className="mt-0.5 text-xs text-zinc-400">
+                        {doctor.currentHospitalAffiliation}
+                      </p>
                     </div>
                   </td>
-                  <td className="px-5 py-4 text-sm text-zinc-700">{doctor.bmdcRegistrationNumber}</td>
-                  <td className="px-5 py-4 text-sm text-zinc-700">{doctor.specialization}</td>
-                  <td className="px-5 py-4 text-sm text-zinc-700">{doctor.yearsOfExperience} yrs</td>
-                  <td className="px-5 py-4">
-                    <DocumentPreview documents={doctor.credentialDocuments || []} name={doctor.fullName} onOpen={openPreview} />
+                  <td className="px-5 py-4 text-sm text-zinc-700">
+                    {doctor.bmdcRegistrationNumber}
                   </td>
-                  <td className="px-5 py-4 text-sm text-zinc-600">{formatDate(doctor.createAt)}</td>
+                  <td className="px-5 py-4 text-sm text-zinc-700">
+                    {doctor.specialization}
+                  </td>
+                  <td className="px-5 py-4 text-sm text-zinc-700">
+                    {doctor.yearsOfExperience} yrs
+                  </td>
                   <td className="px-5 py-4">
-                    <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-inset ${statusStyles[doctor.status]}`}>
+                    <DocumentPreview
+                      documents={doctor.credentialDocuments || []}
+                      name={doctor.fullName}
+                      onOpen={openPreview}
+                    />
+                  </td>
+                  <td className="px-5 py-4 text-sm text-zinc-600">
+                    {formatDate(doctor.createAt)}
+                  </td>
+                  <td className="px-5 py-4">
+                    <span
+                      className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-inset ${statusStyles[doctor.status]}`}
+                    >
                       {statusLabel[doctor.status]}
                     </span>
                   </td>
@@ -255,46 +321,83 @@ const DoctorList = ({ doctors }: { doctors: DoctorType[] }) => {
             <article key={doctor._id} className="p-4 sm:p-5">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                 <div className="min-w-0">
-                  <p className="text-sm font-semibold text-zinc-900">{doctor.fullName}</p>
-                  <p className="mt-0.5 text-xs text-zinc-500">{doctor.medicalQualification}</p>
-                  <p className="mt-1 text-xs text-zinc-500">{doctor.currentHospitalAffiliation}</p>
+                  <p className="text-sm font-semibold text-zinc-900">
+                    {doctor.fullName}
+                  </p>
+                  <p className="mt-0.5 text-xs text-zinc-500">
+                    {doctor.medicalQualification}
+                  </p>
+                  <p className="mt-1 text-xs text-zinc-500">
+                    {doctor.currentHospitalAffiliation}
+                  </p>
                 </div>
-                <span className={`inline-flex w-fit rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-inset ${statusStyles[doctor.status]}`}>
+                <span
+                  className={`inline-flex w-fit rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-inset ${statusStyles[doctor.status]}`}
+                >
                   {statusLabel[doctor.status]}
                 </span>
               </div>
 
               <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
                 <div>
-                  <dt className="text-[11px] font-semibold uppercase tracking-[0.12em] text-zinc-400">BMDC</dt>
-                  <dd className="mt-0.5 text-zinc-700">{doctor.bmdcRegistrationNumber}</dd>
+                  <dt className="text-[11px] font-semibold uppercase tracking-[0.12em] text-zinc-400">
+                    BMDC
+                  </dt>
+                  <dd className="mt-0.5 text-zinc-700">
+                    {doctor.bmdcRegistrationNumber}
+                  </dd>
                 </div>
                 <div>
-                  <dt className="text-[11px] font-semibold uppercase tracking-[0.12em] text-zinc-400">Specialization</dt>
-                  <dd className="mt-0.5 text-zinc-700">{doctor.specialization}</dd>
+                  <dt className="text-[11px] font-semibold uppercase tracking-[0.12em] text-zinc-400">
+                    Specialization
+                  </dt>
+                  <dd className="mt-0.5 text-zinc-700">
+                    {doctor.specialization}
+                  </dd>
                 </div>
                 <div>
-                  <dt className="text-[11px] font-semibold uppercase tracking-[0.12em] text-zinc-400">Experience</dt>
-                  <dd className="mt-0.5 text-zinc-700">{doctor.yearsOfExperience} years</dd>
+                  <dt className="text-[11px] font-semibold uppercase tracking-[0.12em] text-zinc-400">
+                    Experience
+                  </dt>
+                  <dd className="mt-0.5 text-zinc-700">
+                    {doctor.yearsOfExperience} years
+                  </dd>
                 </div>
                 <div>
-                  <dt className="text-[11px] font-semibold uppercase tracking-[0.12em] text-zinc-400">Applied</dt>
-                  <dd className="mt-0.5 text-zinc-700">{formatDate(doctor.createAt)}</dd>
+                  <dt className="text-[11px] font-semibold uppercase tracking-[0.12em] text-zinc-400">
+                    Applied
+                  </dt>
+                  <dd className="mt-0.5 text-zinc-700">
+                    {formatDate(doctor.createAt)}
+                  </dd>
                 </div>
                 <div className="col-span-2">
-                  <dt className="text-[11px] font-semibold uppercase tracking-[0.12em] text-zinc-400">Phone</dt>
-                  <dd className="mt-0.5 text-zinc-700">{doctor.professionalPhoneNumber}</dd>
+                  <dt className="text-[11px] font-semibold uppercase tracking-[0.12em] text-zinc-400">
+                    Phone
+                  </dt>
+                  <dd className="mt-0.5 text-zinc-700">
+                    {doctor.professionalPhoneNumber}
+                  </dd>
                 </div>
                 <div className="col-span-2">
-                  <dt className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-zinc-400">Documents</dt>
+                  <dt className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-zinc-400">
+                    Documents
+                  </dt>
                   <dd>
-                    <DocumentPreview documents={doctor.credentialDocuments || []} name={doctor.fullName} onOpen={openPreview} />
+                    <DocumentPreview
+                      documents={doctor.credentialDocuments || []}
+                      name={doctor.fullName}
+                      onOpen={openPreview}
+                    />
                   </dd>
                 </div>
               </dl>
 
               <div className="mt-4">
-                <label className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.12em] text-zinc-400" htmlFor={`status-${doctor._id}`}>
+                <label
+                  className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.12em] text-zinc-400"
+                  htmlFor={`status-${doctor._id}`}
+                >
                   Update status
                 </label>
                 <select

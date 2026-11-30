@@ -12,3 +12,14 @@ export interface DoctorType {
   createAt: string;
   status: "pending" | "approved" | "rejected";
 }
+
+export interface PatientType {
+  _id: string;
+  name: string;
+  email: string;
+  emailVerified: boolean;
+  image: string;
+  createdAt: string;
+  updatedAt: string;
+  role: "patient" | "doctor" | "admin";
+}
