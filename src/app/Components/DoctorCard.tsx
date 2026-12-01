@@ -38,8 +38,6 @@ const StarIcon = ({ className }: { className?: string }) => (
 
 const DoctorCard = ({ doctor }: DoctorCardProps) => {
   const initials = getInitials(doctor.fullName);
-
-  const charge = DOCTOR_CHARGE;
   const rating = DOCTOR_RATING.toFixed(1);
 
   return (
@@ -82,14 +80,24 @@ const DoctorCard = ({ doctor }: DoctorCardProps) => {
           {doctor.medicalQualification}
         </p>
 
-        <div className="mt-auto pt-4">
-          <p
-            aria-label={`Charge ${charge}`}
-            className="text-lg font-bold text-teal-700"
-          >
-            Charge: ৳{charge}
+        <div className="mt-3 space-y-1 rounded-xl bg-zinc-50/70 px-3 py-2 text-left text-[11px] text-zinc-500">
+          <p className="flex gap-1">
+            <span className="shrink-0 font-medium text-zinc-700">BMDC:</span>
+            <span className="truncate">
+              {doctor.bmdcRegistrationNumber || "Not provided"}
+            </span>
           </p>
+          <p className="flex gap-1">
+            <span className="shrink-0 font-medium text-zinc-700">
+              Hospital:
+            </span>
+            <span className="truncate">
+              {doctor.currentHospitalAffiliation || "Not provided"}
+            </span>
+          </p>
+        </div>
 
+        <div className="mt-auto pt-4">
           <Link href={`/doctors/${doctor._id}`}>
             <button
               className="mt-3 inline-flex h-10 w-full items-center justify-center rounded-lg bg-[#0d8a76] px-4 text-sm font-medium text-white shadow-sm transition-colors hover:bg-[#0a7362] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2"

@@ -269,7 +269,7 @@ const dashboardLinks: Record<DashboardRole, NavItem[]> = {
     {
       id: "my-patients",
       label: "My Patients",
-      href: "/dashboard/doctor/patients",
+      href: "/dashboard/doctor/my-patients",
       icon: UserPlusIcon,
     },
     {
@@ -299,7 +299,7 @@ const dashboardLinks: Record<DashboardRole, NavItem[]> = {
     {
       id: "profile",
       label: "My Profile",
-      href: "/dashboard/profile",
+      href: "/dashboard/doctor/profile",
       icon: UserIcon,
     },
   ],
@@ -343,7 +343,7 @@ const dashboardLinks: Record<DashboardRole, NavItem[]> = {
     {
       id: "profile",
       label: "My Profile",
-      href: "/dashboard/profile",
+      href: "/dashboard/patient/profile",
       icon: UserIcon,
     },
   ],

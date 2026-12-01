@@ -1,11 +1,13 @@
 "use client";
 
 import React, { useState, useSyncExternalStore } from "react";
+import { useRouter } from "next/navigation";
 import { toast } from "react-toastify";
 import { DoctorType } from "@/app/Components/Type/type";
+import { useSession } from "@/lib/auth-client";
 
 interface DoctorBookingPanelProps {
-  doctor: Pick<DoctorType, "fullName" | "specialization">;
+  doctor: Pick<DoctorType, "_id" | "fullName" | "specialization">;
 }
 
 interface DateOption {
@@ -148,7 +150,7 @@ const DoctorBookingPanel = ({ doctor }: DoctorBookingPanelProps) => {
   );
   const [date, setDate] = useState("");
   const [time, setTime] = useState("");
-  const [patientName, setPatientName] = useState("");
+
   const [patientPhone, setPatientPhone] = useState("");
   const [patientAge, setPatientAge] = useState("");
   const [gender, setGender] = useState("");
@@ -159,7 +161,12 @@ const DoctorBookingPanel = ({ doctor }: DoctorBookingPanelProps) => {
     (option) => option.value === selectedDate,
   )?.label;
 
-  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+  const { data: session } = useSession();
+  const router = useRouter();
+
+  const patientId = session?.user?.id;
+
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
     if (!selectedDate || !time) {
@@ -167,15 +174,45 @@ const DoctorBookingPanel = ({ doctor }: DoctorBookingPanelProps) => {
       return;
     }
 
-    if (!patientName.trim() || !patientPhone.trim()) {
-      toast.error("Please add the patient's name and phone number.");
-      return;
-    }
+    const form = new FormData(event.currentTarget);
+    const patientInfo = Object.fromEntries(form.entries());
 
-    /* Connect this handler to the appointment API when the endpoint exists. */
-    toast.success(
-      `Appointment requested for ${patientName.trim()} with ${doctor.fullName} on ${selectedDateLabel} at ${formatTime(time)}.`,
-    );
+    const appointmentDateTime = new Date(`${selectedDate}T${time}:00`);
+
+    const bookingData = {
+      ...patientInfo,
+      doctorId: doctor._id,
+      patient: patientId,
+      patientName: session?.user?.name || "",
+      bookingDate: appointmentDateTime.toISOString(),
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+
+    try {
+      const res = await fetch(`${process.env.NEXT_PUBLIC_BASE_URL}/booking`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(bookingData),
+      });
+
+      if (res.ok) {
+        const result = await res.json();
+        toast.success("Appointment requested successfully!");
+
+        // Open the appointment summary page with the saved booking.
+        if (result.data?._id) {
+          router.push(`/booking/${result.data._id}`);
+        }
+      } else {
+        toast.error("Failed to request appointment.");
+      }
+    } catch (error) {
+      console.error("Error submitting appointment:", error);
+      toast.error("Something went wrong. Please try again.");
+    }
   };
 
   const selectClassName =
@@ -208,24 +245,6 @@ const DoctorBookingPanel = ({ doctor }: DoctorBookingPanelProps) => {
         </p>
 
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
-          <div className="space-y-1.5 sm:col-span-2">
-            <label
-              className="block text-[13px] font-medium text-zinc-700"
-              htmlFor="booking-patient-name"
-            >
-              Full name <span className="text-red-500">*</span>
-            </label>
-            <input
-              className={`${selectClassName} pl-3.5`}
-              id="booking-patient-name"
-              onChange={(event) => setPatientName(event.target.value)}
-              placeholder="Patient's full name"
-              required
-              type="text"
-              value={patientName}
-            />
-          </div>
-
           <div className="space-y-1.5">
             <label
               className="block text-[13px] font-medium text-zinc-700"
@@ -236,6 +255,7 @@ const DoctorBookingPanel = ({ doctor }: DoctorBookingPanelProps) => {
             <input
               className={`${selectClassName} pl-3.5`}
               id="booking-patient-phone"
+              name="patientPhone"
               onChange={(event) => setPatientPhone(event.target.value)}
               placeholder="01XXX-XXXXXX"
               required
@@ -255,6 +275,7 @@ const DoctorBookingPanel = ({ doctor }: DoctorBookingPanelProps) => {
               className={`${selectClassName} pl-3.5`}
               id="booking-patient-age"
               min="0"
+              name="patientAge"
               onChange={(event) => setPatientAge(event.target.value)}
               placeholder="Years"
               type="number"
@@ -272,6 +293,7 @@ const DoctorBookingPanel = ({ doctor }: DoctorBookingPanelProps) => {
             <select
               className={`${selectClassName} px-3.5`}
               id="booking-patient-gender"
+              name="gender"
               onChange={(event) => setGender(event.target.value)}
               value={gender}
             >
@@ -292,6 +314,7 @@ const DoctorBookingPanel = ({ doctor }: DoctorBookingPanelProps) => {
             <textarea
               className={`${selectClassName} h-auto min-h-20 resize-y py-2.5 pl-3.5`}
               id="booking-patient-notes"
+              name="notes"
               onChange={(event) => setNotes(event.target.value)}
               placeholder="Briefly describe the health issue"
               rows={3}
@@ -314,6 +337,7 @@ const DoctorBookingPanel = ({ doctor }: DoctorBookingPanelProps) => {
           <select
             className={`${selectClassName} pl-10 pr-9`}
             id="booking-date"
+            name="date"
             onChange={(event) => setDate(event.target.value)}
             required
             value={selectedDate}
@@ -332,7 +356,7 @@ const DoctorBookingPanel = ({ doctor }: DoctorBookingPanelProps) => {
         </div>
       </div>
 
-      {/* Time select — every option is a 30-minute slot */}
+      {/* Time select */}
       <div className="mt-4">
         <label
           className="block text-[13px] font-medium text-zinc-700"
@@ -345,6 +369,7 @@ const DoctorBookingPanel = ({ doctor }: DoctorBookingPanelProps) => {
           <select
             className={`${selectClassName} pl-10 pr-9`}
             id="booking-time"
+            name="time"
             onChange={(event) => setTime(event.target.value)}
             required
             value={time}
@@ -374,7 +399,6 @@ const DoctorBookingPanel = ({ doctor }: DoctorBookingPanelProps) => {
         </p>
       ) : null}
 
-      {/* Book button sits below the date and time selects */}
       <button
         className="mt-4 inline-flex h-11 w-full items-center justify-center rounded-lg bg-[#0d8a76] px-4 text-sm font-medium text-white shadow-sm transition-colors hover:bg-[#0a7362] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2"
         type="submit"

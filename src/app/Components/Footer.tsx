@@ -19,6 +19,7 @@ const platformLinks = [
   { label: "About the platform", href: "/about" },
   { label: "Contact & support", href: "/contact" },
   { label: "Pharmacy directory", href: "/pharmacies" },
+  { label: "Register your hospital", href: "/hospital-register" },
   { label: "Provider login", href: "/provider/sign-in" },
 ];
 

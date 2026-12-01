@@ -56,3 +56,20 @@
     font-weight: 400;
   }
 }
+
+/* Printing an appointment summary hides the site chrome and action buttons. */
+@media print {
+  @page {
+    margin: 16mm;
+  }
+
+  body > header,
+  body > footer,
+  .print-hidden {
+    display: none !important;
+  }
+
+  body {
+    background: #ffffff;
+  }
+}

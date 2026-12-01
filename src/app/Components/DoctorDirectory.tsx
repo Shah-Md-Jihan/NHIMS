@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { DoctorType } from "./Type/type";
-import DoctorCard, { DOCTOR_CHARGE, DOCTOR_RATING } from "./DoctorCard";
+import DoctorCard from "./DoctorCard";
 
 interface PaginationType {
   totalDoctors: number;
@@ -14,6 +14,14 @@ interface PaginationType {
 interface DoctorDirectoryProps {
   doctors: DoctorType[];
   pagination?: PaginationType;
+  hospitals?: string[];
+}
+
+interface DoctorsResponse {
+  success: boolean;
+  data: DoctorType[];
+  hospitals?: string[];
+  pagination?: PaginationType;
 }
 
 type ExperienceFilter = "all" | "0-5" | "5-10" | "10+";
@@ -23,7 +31,6 @@ type SortOption = "recommended" | "experience" | "name";
 
 const specialties = [
   "Dermatology",
-  "ermatology",
   "Orthopedics",
   "Pediatrics",
   "Neurology",
@@ -50,6 +57,13 @@ const sortOptions: { value: SortOption; label: string }[] = [
   { value: "experience", label: "Experience: high to low" },
   { value: "name", label: "Name: A–Z" },
 ];
+
+const defaultPageInfo: PaginationType = {
+  totalDoctors: 0,
+  totalPages: 1,
+  currentPage: 1,
+  limit: 6,
+};
 
 const SearchIcon = ({ className }: { className?: string }) => (
   <svg
@@ -111,11 +125,6 @@ const ChevronRightIcon = ({ className }: { className?: string }) => (
   </svg>
 );
 
-const getYears = (value: string) => {
-  const parsed = Number.parseInt(value, 10);
-  return Number.isNaN(parsed) ? 0 : parsed;
-};
-
 const getPageNumbers = (
   current: number,
   total: number,
@@ -136,75 +145,128 @@ const getPageNumbers = (
   return pages;
 };
 
-const DoctorDirectory = ({ doctors, pagination }: DoctorDirectoryProps) => {
+const DoctorDirectory = ({
+  doctors,
+  pagination,
+  hospitals = [],
+}: DoctorDirectoryProps) => {
+  const initialPageInfo = pagination ?? defaultPageInfo;
+  const pageLimit = initialPageInfo.limit > 0 ? initialPageInfo.limit : 6;
+  const [visibleDoctors, setVisibleDoctors] = useState<DoctorType[]>(doctors);
+  const [pageInfo, setPageInfo] = useState<PaginationType>(initialPageInfo);
   const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [specialization, setSpecialization] = useState("");
+  const [hospital, setHospital] = useState("");
+  const [hospitalOptions, setHospitalOptions] = useState<string[]>(hospitals);
   const [experience, setExperience] = useState<ExperienceFilter>("all");
   const [availableToday, setAvailableToday] = useState(false);
   const [acceptingNewPatients, setAcceptingNewPatients] = useState(false);
   const [chargeFilter, setChargeFilter] = useState<ChargeFilter>("any");
   const [ratingFilter, setRatingFilter] = useState<RatingFilter>("all");
   const [sort, setSort] = useState<SortOption>("recommended");
-  const [currentPage, setCurrentPage] = useState(1);
+  const [currentPage, setCurrentPage] = useState(initialPageInfo.currentPage || 1);
+  const [isLoading, setIsLoading] = useState(false);
+  const [fetchError, setFetchError] = useState("");
+  const lastRequest = useRef<string | null>(null);
+  const isFirstRender = useRef(true);
 
-  const query = search.trim().toLowerCase();
-
-  const filteredDoctors = doctors.filter((doctor) => {
-    const searchableText = [
-      doctor.fullName,
-      doctor.specialization,
-      doctor.medicalQualification,
-    ]
-      .join(" ")
-      .toLowerCase();
-
-    if (query && !searchableText.includes(query)) return false;
-
-    if (
-      specialization &&
-      doctor.specialization.toLowerCase() !== specialization.toLowerCase()
-    ) {
-      return false;
+  // Wait for a short pause in typing before asking the backend to search.
+  useEffect(() => {
+    if (isFirstRender.current) {
+      isFirstRender.current = false;
+      return;
     }
 
-    const doctorYears = getYears(doctor.yearsOfExperience);
-    if (experience === "0-5" && doctorYears > 5) return false;
-    if (experience === "5-10" && (doctorYears <= 5 || doctorYears > 10)) {
-      return false;
-    }
-    if (experience === "10+" && doctorYears <= 10) return false;
+    const timeout = window.setTimeout(() => {
+      setDebouncedSearch(search);
+      setCurrentPage(1);
+    }, 350);
 
-    if (availableToday && doctor.status !== "approved") return false;
-    if (acceptingNewPatients && doctor.status === "rejected") return false;
+    return () => window.clearTimeout(timeout);
+  }, [search]);
 
-    if (chargeFilter === "free" && DOCTOR_CHARGE !== 0) return false;
-    if (chargeFilter === "upTo500" && DOCTOR_CHARGE > 500) return false;
-    if (chargeFilter === "upTo1000" && DOCTOR_CHARGE > 1000) return false;
-
-    if (ratingFilter === "4.5+" && DOCTOR_RATING < 4.5) return false;
-
-    return true;
+  const requestParams = new URLSearchParams({
+    page: String(currentPage),
+    limit: String(pageLimit),
   });
 
-  const sortedDoctors = [...filteredDoctors].sort((a, b) => {
-    if (sort === "name") return a.fullName.localeCompare(b.fullName);
-    if (sort === "experience") {
-      return getYears(b.yearsOfExperience) - getYears(a.yearsOfExperience);
-    }
-    return 0;
-  });
+  if (debouncedSearch.trim()) {
+    requestParams.set("search", debouncedSearch.trim());
+  }
+  if (specialization) requestParams.set("specialization", specialization);
+  if (hospital) requestParams.set("hospital", hospital);
+  if (experience !== "all") requestParams.set("experience", experience);
+  if (availableToday) requestParams.set("availableToday", "true");
+  if (acceptingNewPatients) {
+    requestParams.set("acceptingNewPatients", "true");
+  }
+  if (chargeFilter !== "any") requestParams.set("charge", chargeFilter);
+  if (ratingFilter !== "all") requestParams.set("rating", ratingFilter);
+  if (sort !== "recommended") requestParams.set("sort", sort);
 
-  const configuredLimit = pagination?.limit ?? 0;
-  const pageSize = configuredLimit > 0 ? configuredLimit : 6;
-  const totalPages = Math.max(1, Math.ceil(sortedDoctors.length / pageSize));
+  const requestQuery = requestParams.toString();
+  const initialQuery = new URLSearchParams({
+    page: String(initialPageInfo.currentPage || 1),
+    limit: String(pageLimit),
+  }).toString();
+
+  useEffect(() => {
+    if (lastRequest.current === requestQuery) return;
+
+    // The first page with the default filters is already rendered by the server.
+    if (lastRequest.current === null && requestQuery === initialQuery) {
+      lastRequest.current = requestQuery;
+      return;
+    }
+
+    lastRequest.current = requestQuery;
+    const controller = new AbortController();
+    setIsLoading(true);
+    setFetchError("");
+
+    const loadDoctors = async () => {
+      try {
+        const response = await fetch(
+          `${process.env.NEXT_PUBLIC_BASE_URL}/doctors?${requestQuery}`,
+          { signal: controller.signal },
+        );
+
+        if (!response.ok) throw new Error("Failed to load doctors");
+
+        const result = (await response.json()) as DoctorsResponse;
+        if (!Array.isArray(result.data)) {
+          throw new Error("Unexpected doctors response");
+        }
+
+        setVisibleDoctors(result.data);
+        setPageInfo(result.pagination ?? defaultPageInfo);
+        if (Array.isArray(result.hospitals)) {
+          setHospitalOptions(result.hospitals);
+        }
+      } catch (error) {
+        if (error instanceof Error && error.name === "AbortError") return;
+        setFetchError("Could not load doctors. Showing the previous results.");
+      } finally {
+        if (!controller.signal.aborted) setIsLoading(false);
+      }
+    };
+
+    void loadDoctors();
+
+    return () => controller.abort();
+  }, [requestQuery, initialQuery]);
+
+  const totalPages = Math.max(1, pageInfo.totalPages || 1);
   const activePage = Math.min(currentPage, totalPages);
-  const startIndex = (activePage - 1) * pageSize;
-  const pageDoctors = sortedDoctors.slice(startIndex, startIndex + pageSize);
+  const pageDoctors = visibleDoctors;
   const pageNumbers = getPageNumbers(activePage, totalPages);
 
   const resetFilters = () => {
     setSearch("");
+    setDebouncedSearch("");
     setSpecialization("");
+    setHospital("");
     setExperience("all");
     setAvailableToday(false);
     setAcceptingNewPatients(false);
@@ -250,10 +312,7 @@ const DoctorDirectory = ({ doctors, pagination }: DoctorDirectoryProps) => {
                 <input
                   className="h-10 w-full rounded-lg border border-zinc-200 bg-zinc-50/70 pl-9 pr-3 text-xs text-zinc-700 placeholder:text-zinc-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600/30"
                   id="doctor-search"
-                  onChange={(event) => {
-                    setSearch(event.target.value);
-                    setCurrentPage(1);
-                  }}
+                  onChange={(event) => setSearch(event.target.value)}
                   placeholder="Name or specialty"
                   type="search"
                   value={search}
@@ -280,6 +339,34 @@ const DoctorDirectory = ({ doctors, pagination }: DoctorDirectoryProps) => {
                 >
                   <option value="">All specialties</option>
                   {specialties.map((item) => (
+                    <option key={item} value={item}>
+                      {item}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDownIcon className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-zinc-400" />
+              </div>
+            </div>
+
+            <div>
+              <label
+                className="text-xs font-medium text-zinc-700"
+                htmlFor="doctor-hospital"
+              >
+                Hospital
+              </label>
+              <div className="relative mt-2">
+                <select
+                  className="h-10 w-full appearance-none rounded-lg border border-zinc-200 bg-zinc-50/70 px-3 pr-9 text-xs text-zinc-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600/30"
+                  id="doctor-hospital"
+                  onChange={(event) => {
+                    setHospital(event.target.value);
+                    setCurrentPage(1);
+                  }}
+                  value={hospital}
+                >
+                  <option value="">All hospitals</option>
+                  {hospitalOptions.map((item) => (
                     <option key={item} value={item}>
                       {item}
                     </option>
@@ -422,7 +509,7 @@ const DoctorDirectory = ({ doctors, pagination }: DoctorDirectoryProps) => {
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm text-zinc-600">
             <span className="font-semibold text-teal-700">
-              {sortedDoctors.length}
+              {pageInfo.totalDoctors}
             </span>{" "}
             doctors found
           </p>
@@ -449,7 +536,31 @@ const DoctorDirectory = ({ doctors, pagination }: DoctorDirectoryProps) => {
           </div>
         </div>
 
-        <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+        {isLoading ? (
+          <div
+            className="mb-4 flex items-center gap-2 text-xs text-teal-700"
+            role="status"
+          >
+            <span className="loading loading-spinner loading-sm"></span>
+            Loading doctors…
+          </div>
+        ) : null}
+
+        {fetchError ? (
+          <div
+            className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800"
+            role="alert"
+          >
+            {fetchError}
+          </div>
+        ) : null}
+
+        <div
+          aria-busy={isLoading}
+          className={`grid gap-5 transition-opacity sm:grid-cols-2 xl:grid-cols-3 ${
+            isLoading ? "opacity-60" : ""
+          }`}
+        >
           {pageDoctors.map((doctor) => (
             <DoctorCard doctor={doctor} key={doctor._id} />
           ))}
@@ -466,59 +577,62 @@ const DoctorDirectory = ({ doctors, pagination }: DoctorDirectoryProps) => {
           </div>
         ) : null}
 
-        <nav
-          aria-label="Doctor pagination"
-          className="mt-8 flex flex-wrap items-center justify-center gap-1.5"
-        >
-          <button
-            aria-label="Previous page"
-            className="inline-flex size-9 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-600 transition-colors hover:bg-zinc-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600/30 disabled:cursor-not-allowed disabled:opacity-40"
-            disabled={activePage === 1}
-            onClick={() => selectPage(activePage - 1)}
-            type="button"
+        {totalPages > 1 ? (
+          <nav
+            aria-label="Doctor pagination"
+            className="mt-8 flex flex-wrap items-center justify-center gap-1.5"
           >
-            <ChevronLeftIcon className="size-4" />
-          </button>
+            <button
+              aria-label="Previous page"
+              className="inline-flex size-9 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-600 transition-colors hover:bg-zinc-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600/30 disabled:cursor-not-allowed disabled:opacity-40"
+              disabled={isLoading || activePage === 1}
+              onClick={() => selectPage(activePage - 1)}
+              type="button"
+            >
+              <ChevronLeftIcon className="size-4" />
+            </button>
 
-          {pageNumbers.map((item, index) =>
-            item === "ellipsis" ? (
-              <span
-                className="inline-flex size-9 items-center justify-center text-xs text-zinc-400"
-                key={`ellipsis-${index}`}
-              >
-                …
-              </span>
-            ) : (
-              <button
-                aria-current={item === activePage ? "page" : undefined}
-                className={`inline-flex size-9 items-center justify-center rounded-lg text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600/30 ${
-                  item === activePage
-                    ? "bg-[#0d8a76] text-white"
-                    : "border border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50"
-                }`}
-                key={item}
-                onClick={() => selectPage(item)}
-                type="button"
-              >
-                {item}
-              </button>
-            ),
-          )}
+            {pageNumbers.map((item, index) =>
+              item === "ellipsis" ? (
+                <span
+                  className="inline-flex size-9 items-center justify-center text-xs text-zinc-400"
+                  key={`ellipsis-${index}`}
+                >
+                  …
+                </span>
+              ) : (
+                <button
+                  aria-current={item === activePage ? "page" : undefined}
+                  className={`inline-flex size-9 items-center justify-center rounded-lg text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600/30 disabled:cursor-not-allowed disabled:opacity-50 ${
+                    item === activePage
+                      ? "bg-[#0d8a76] text-white"
+                      : "border border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50"
+                  }`}
+                  key={item}
+                  disabled={isLoading}
+                  onClick={() => selectPage(item)}
+                  type="button"
+                >
+                  {item}
+                </button>
+              ),
+            )}
 
-          <button
-            aria-label="Next page"
-            className="inline-flex size-9 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-600 transition-colors hover:bg-zinc-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600/30 disabled:cursor-not-allowed disabled:opacity-40"
-            disabled={activePage === totalPages}
-            onClick={() => selectPage(activePage + 1)}
-            type="button"
-          >
-            <ChevronRightIcon className="size-4" />
-          </button>
+            <button
+              aria-label="Next page"
+              className="inline-flex size-9 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-600 transition-colors hover:bg-zinc-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600/30 disabled:cursor-not-allowed disabled:opacity-40"
+              disabled={isLoading || activePage === totalPages}
+              onClick={() => selectPage(activePage + 1)}
+              type="button"
+            >
+              <ChevronRightIcon className="size-4" />
+            </button>
 
-          <p aria-live="polite" className="sr-only">
-            Page {activePage} of {totalPages}
-          </p>
-        </nav>
+            <p aria-live="polite" className="sr-only">
+              Page {activePage} of {totalPages}
+            </p>
+          </nav>
+        ) : null}
       </div>
     </>
   );

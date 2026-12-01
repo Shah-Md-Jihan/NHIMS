@@ -13,6 +13,7 @@ const navLinks = [
   { label: "Specialties", href: "/specialties" },
   { label: "Diagnostic Centers", href: "/diagnostic-centers" },
   { label: "About Us", href: "/about" },
+  { label: "Contact", href: "/contact" },
 ] as const;
 
 const LogoMark = () => (

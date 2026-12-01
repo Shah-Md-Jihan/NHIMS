@@ -1,5 +1,6 @@
 export interface DoctorType {
   _id: string;
+  doctorId?: string;
   fullName: string;
   bmdcRegistrationNumber: string;
   medicalQualification: string;
