@@ -21,6 +21,8 @@ export default function ProfileRedirectPage() {
 
     if (role === "doctor") {
       router.replace("/dashboard/doctor/profile");
+    } else if (role === "hospital") {
+      router.replace("/dashboard/hospital/profile");
     } else if (role === "patient") {
       router.replace("/dashboard/patient/profile");
     } else {

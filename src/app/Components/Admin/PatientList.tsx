@@ -6,6 +6,7 @@ const roleStyles: Record<PatientType["role"], string> = {
   admin: "bg-violet-50 text-violet-700 ring-violet-600/20",
   doctor: "bg-teal-50 text-teal-700 ring-teal-600/20",
   patient: "bg-sky-50 text-sky-700 ring-sky-600/20",
+  hospital: "bg-rose-50 text-rose-700 ring-rose-600/20",
 };
 
 const formatDate = (value: string) => {
@@ -35,7 +36,7 @@ const PatientList = ({ patients }: { patients: PatientType[] }) => {
           </thead>
           <tbody className="divide-y divide-zinc-100 bg-white">
             {patients.map((patient) => {
-              const { _id, name, email, emailVerified, image, createdAt, updatedAt, role } = patient;
+              const { _id, patientId, name, email, emailVerified, image, createdAt, updatedAt, role } = patient;
               const initial = name?.trim().charAt(0).toUpperCase() || "P";
 
               return (
@@ -58,7 +59,11 @@ const PatientList = ({ patients }: { patients: PatientType[] }) => {
                       </div>
                       <div className="min-w-0">
                         <p className="truncate text-sm font-semibold text-zinc-900">{name}</p>
-                        <p className="truncate text-xs text-zinc-500">ID: {_id.slice(-6).toUpperCase()}</p>
+                        <p className="truncate text-xs text-zinc-500">
+                          {patientId
+                            ? `Patient ID: ${patientId}`
+                            : `ID: ${_id.slice(-6).toUpperCase()}`}
+                        </p>
                       </div>
                     </div>
                   </td>
@@ -91,7 +96,7 @@ const PatientList = ({ patients }: { patients: PatientType[] }) => {
 
       <div className="divide-y divide-zinc-100 lg:hidden">
         {patients.map((patient) => {
-          const { _id, name, email, emailVerified, image, createdAt, updatedAt, role } = patient;
+          const { _id, patientId, name, email, emailVerified, image, createdAt, updatedAt, role } = patient;
           const initial = name?.trim().charAt(0).toUpperCase() || "P";
 
           return (
@@ -123,6 +128,12 @@ const PatientList = ({ patients }: { patients: PatientType[] }) => {
                   </div>
 
                   <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
+                    {patientId ? (
+                      <div className="col-span-2">
+                        <dt className="text-[11px] font-semibold uppercase tracking-[0.12em] text-zinc-400">Patient ID</dt>
+                        <dd className="mt-0.5 break-all font-mono text-xs text-zinc-700">{patientId}</dd>
+                      </div>
+                    ) : null}
                     <div>
                       <dt className="text-[11px] font-semibold uppercase tracking-[0.12em] text-zinc-400">Verification</dt>
                       <dd className="mt-1">

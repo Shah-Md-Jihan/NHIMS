@@ -12,13 +12,11 @@ const exploreLinks = [
   { label: "Find doctors", href: "/doctors" },
   { label: "Hospital directory", href: "/hospitals" },
   { label: "Medical specialties", href: "/specialties" },
-  { label: "Diagnostic centers", href: "/diagnostic-centers" },
 ];
 
 const platformLinks = [
   { label: "About the platform", href: "/about" },
   { label: "Contact & support", href: "/contact" },
-  { label: "Pharmacy directory", href: "/pharmacies" },
   { label: "Register your hospital", href: "/hospital-register" },
   { label: "Provider login", href: "/provider/sign-in" },
 ];

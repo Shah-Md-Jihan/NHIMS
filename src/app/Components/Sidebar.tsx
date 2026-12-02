@@ -65,23 +65,6 @@ const UserIcon = ({ className }: IconProps) => (
   </Icon>
 );
 
-const FlaskIcon = ({ className }: IconProps) => (
-  <Icon className={className}>
-    <path d="M9 3h6" />
-    <path d="M10 3v6.5L4.6 18a2 2 0 0 0 1.7 3h11.4a2 2 0 0 0 1.7-3L14 9.5V3" />
-    <path d="M7.5 15h9" />
-  </Icon>
-);
-
-const PharmacyIcon = ({ className }: IconProps) => (
-  <Icon className={className}>
-    <path d="M3 9h18l-1.2-5H4.2L3 9Z" />
-    <path d="M5 9v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9" />
-    <path d="M9 21v-6h6v6" />
-    <path d="M12 10v3M10.5 11.5h3" />
-  </Icon>
-);
-
 const ShieldIcon = ({ className }: IconProps) => (
   <Icon className={className}>
     <path d="M12 3 5 6v5c0 4.5 3 8 7 10 4-2 7-5.5 7-10V6l-7-3Z" />
@@ -187,7 +170,7 @@ const LogoMark = ({ className }: IconProps) => (
   </span>
 );
 
-type DashboardRole = "admin" | "doctor" | "patient";
+type DashboardRole = "admin" | "doctor" | "patient" | "hospital";
 
 type NavItem = {
   id: string;
@@ -221,18 +204,6 @@ const dashboardLinks: Record<DashboardRole, NavItem[]> = {
       label: "Patients",
       href: "/dashboard/admin/patients",
       icon: UserIcon,
-    },
-    {
-      id: "diagnostic-centers",
-      label: "Diagnostic Centers",
-      href: "/dashboard/admin/diagnostic-centers",
-      icon: FlaskIcon,
-    },
-    {
-      id: "pharmacies",
-      label: "Pharmacies",
-      href: "/dashboard/admin/pharmacies",
-      icon: PharmacyIcon,
     },
     {
       id: "user-management",
@@ -291,12 +262,6 @@ const dashboardLinks: Record<DashboardRole, NavItem[]> = {
       icon: PillIcon,
     },
     {
-      id: "lab-reports",
-      label: "Lab Reports",
-      href: "/dashboard/doctor/lab-reports",
-      icon: FlaskIcon,
-    },
-    {
       id: "profile",
       label: "My Profile",
       href: "/dashboard/doctor/profile",
@@ -309,12 +274,6 @@ const dashboardLinks: Record<DashboardRole, NavItem[]> = {
       label: "Overview",
       href: "/dashboard/patient",
       icon: HomeIcon,
-    },
-    {
-      id: "find-doctors",
-      label: "Find Doctors",
-      href: "/dashboard/patient/doctors",
-      icon: UserPlusIcon,
     },
     {
       id: "appointments",
@@ -335,16 +294,36 @@ const dashboardLinks: Record<DashboardRole, NavItem[]> = {
       icon: PillIcon,
     },
     {
-      id: "lab-reports",
-      label: "Lab Reports",
-      href: "/dashboard/patient/lab-reports",
-      icon: FlaskIcon,
-    },
-    {
       id: "profile",
       label: "My Profile",
       href: "/dashboard/patient/profile",
       icon: UserIcon,
+    },
+  ],
+  hospital: [
+    {
+      id: "overview",
+      label: "Overview",
+      href: "/dashboard/hospital",
+      icon: HomeIcon,
+    },
+    {
+      id: "doctors",
+      label: "Doctors",
+      href: "/dashboard/hospital/doctors",
+      icon: UserPlusIcon,
+    },
+    {
+      id: "patients",
+      label: "Patients & Bookings",
+      href: "/dashboard/hospital/patients",
+      icon: UserIcon,
+    },
+    {
+      id: "profile",
+      label: "Hospital Profile",
+      href: "/dashboard/hospital/profile",
+      icon: HospitalIcon,
     },
   ],
 };
@@ -360,6 +339,7 @@ const roleMeta: Record<
     dotClass: "bg-teal-600",
   },
   patient: { title: "Patient", initial: "P", dotClass: "bg-sky-600" },
+  hospital: { title: "Hospital Admin", initial: "H", dotClass: "bg-rose-600" },
 };
 
 const COLLAPSE_KEY = "nhims.sidebar.collapsed";

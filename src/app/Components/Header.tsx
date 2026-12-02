@@ -11,7 +11,6 @@ const navLinks = [
   { label: "Find Doctors", href: "/doctors" },
   { label: "Hospitals", href: "/hospitals" },
   { label: "Specialties", href: "/specialties" },
-  { label: "Diagnostic Centers", href: "/diagnostic-centers" },
   { label: "About Us", href: "/about" },
   { label: "Contact", href: "/contact" },
 ] as const;

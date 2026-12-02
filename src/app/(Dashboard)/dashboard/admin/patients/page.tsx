@@ -2,20 +2,34 @@ import PatientList from "@/app/Components/Admin/PatientList";
 import { PatientType } from "@/app/Components/Type/type";
 import React, { Suspense } from "react";
 
+// Vercel build-এ Static Prerendering Bypass করার জন্য dynamic export যোগ করা হয়েছে
+export const dynamic = "force-dynamic";
+
 const patientsData = async (): Promise<{
   success: boolean;
   data: PatientType[];
 }> => {
-  const baseUrl = process.env.NEXT_PUBLIC_API_URL || process.env.NEXT_PUBLIC_BASE_URL;
+  const baseUrl =
+    process.env.NEXT_PUBLIC_API_URL || process.env.NEXT_PUBLIC_BASE_URL;
 
   if (!baseUrl) {
     return { success: false, data: [] };
   }
 
-  const res = await fetch(`${baseUrl}/patients`, {
-    next: { revalidate: 2000 },
-  });
-  return res.json();
+  try {
+    const res = await fetch(`${baseUrl}/patients`, {
+      next: { revalidate: 2000 },
+    });
+
+    if (!res.ok) {
+      return { success: false, data: [] };
+    }
+
+    return await res.json();
+  } catch (error) {
+    console.error("Failed to fetch patients:", error);
+    return { success: false, data: [] };
+  }
 };
 
 const Patients = async () => {
@@ -89,7 +103,11 @@ const Patients = async () => {
       </div>
 
       <Suspense
-        fallback={<span className="loading loading-bars loading-xl"></span>}
+        fallback={
+          <div className="flex justify-center py-6">
+            <span className="loading loading-bars loading-xl"></span>
+          </div>
+        }
       >
         <PatientList patients={patients} />
       </Suspense>

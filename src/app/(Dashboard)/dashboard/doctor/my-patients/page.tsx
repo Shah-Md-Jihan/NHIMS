@@ -6,6 +6,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "react-toastify";
 
 import { DoctorType } from "@/app/Components/Type/type";
+import { ReportLink } from "@/app/Components/Reports/ReportLink";
 import { useSession } from "@/lib/auth-client";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_BASE_URL;
@@ -39,6 +40,7 @@ interface PatientTest {
   _id?: string;
   name: string;
   result?: string;
+  reportUrl?: string;
   doctorId?: string | null;
   doctorName?: string;
   createdAt?: string;
@@ -335,6 +337,11 @@ const PatientRecordPanel = ({
                         {test.result}
                       </p>
                     ) : null}
+                    {test.reportUrl ? (
+                      <p className="mt-1">
+                        <ReportLink url={test.reportUrl} />
+                      </p>
+                    ) : null}
                     {test.doctorName ? (
                       <p className="mt-1 text-[11px] text-zinc-400">
                         Added by {test.doctorName}
@@ -557,7 +564,13 @@ const MyPatientsPage = () => {
         {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ status, doctorId: doctor._id }),
+          body: JSON.stringify({
+            status,
+            doctorId: doctor._id,
+            actorId: doctor.userId ?? null,
+            actorName: doctor.fullName || "Doctor",
+            actorRole: "doctor",
+          }),
         },
       );
 

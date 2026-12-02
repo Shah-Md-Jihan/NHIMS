@@ -2,7 +2,10 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+
+import { signOut } from "@/lib/auth-client";
 
 type ProfileUser = {
   name?: string | null;
@@ -14,17 +17,33 @@ type ProfileUser = {
 const getDashboardHref = (role?: string | null) => {
   if (role === "admin") return "/dashboard/admin";
   if (role === "doctor") return "/dashboard/doctor";
+  if (role === "hospital") return "/dashboard/hospital";
   return "/dashboard/patient";
 };
 
 const ProfileAvater = ({ user }: { user: ProfileUser }) => {
   const [open, setOpen] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
+  const router = useRouter();
 
   const name = user.name?.trim() || "User";
   const image = user.image?.trim() || "";
   const initial = name.charAt(0).toUpperCase();
   const dashboardHref = getDashboardHref(user.role);
+
+  const handleSignOut = async () => {
+    setSigningOut(true);
+
+    try {
+      await signOut();
+      setOpen(false);
+      router.push("/sign-in");
+      router.refresh();
+    } finally {
+      setSigningOut(false);
+    }
+  };
 
   useEffect(() => {
     if (!open) return;
@@ -96,9 +115,11 @@ const ProfileAvater = ({ user }: { user: ProfileUser }) => {
           <button
             type="button"
             role="menuitem"
-            className="flex w-full items-center rounded-lg px-3 py-2.5 text-left text-sm font-medium text-red-600 transition-colors hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500/30"
+            disabled={signingOut}
+            onClick={handleSignOut}
+            className="flex w-full items-center rounded-lg px-3 py-2.5 text-left text-sm font-medium text-red-600 transition-colors hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500/30 disabled:cursor-not-allowed disabled:opacity-60"
           >
-            Sign out
+            {signingOut ? "Signing out…" : "Sign out"}
           </button>
         </div>
       ) : null}

@@ -2,7 +2,11 @@
 
 import Image from "next/image";
 import { useEffect, useState } from "react";
+import { toast } from "react-toastify";
+import { useSession } from "@/lib/auth-client";
 import { DoctorType } from "../Type/type";
+
+const API_BASE_URL = process.env.NEXT_PUBLIC_BASE_URL;
 
 type Status = DoctorType["status"];
 
@@ -205,10 +209,59 @@ const DocumentModal = ({
 };
 
 const DoctorList = ({ doctors }: { doctors: DoctorType[] }) => {
+  const { data: session } = useSession();
+  const [items, setItems] = useState<DoctorType[]>(doctors);
+  const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [preview, setPreview] = useState<{
     documents: string[];
     index: number;
   } | null>(null);
+
+  const updateStatus = async (doctor: DoctorType, status: Status) => {
+    if (status === doctor.status || updatingId) return;
+
+    setUpdatingId(doctor._id);
+
+    try {
+      const response = await fetch(
+        `${API_BASE_URL}/doctors-applications/${doctor._id}`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            status,
+            actorId: session?.user?.id ?? null,
+            actorName: session?.user?.name ?? "Administrator",
+            actorRole: session?.user?.role ?? "admin",
+          }),
+        },
+      );
+
+      const result = (await response.json().catch(() => null)) as {
+        success?: boolean;
+        message?: string;
+      } | null;
+
+      if (!response.ok || !result?.success) {
+        throw new Error(result?.message || "Could not update the status.");
+      }
+
+      setItems((current) =>
+        current.map((item) =>
+          item._id === doctor._id ? { ...item, status } : item,
+        ),
+      );
+      toast.success(result.message || `Application ${status}.`);
+    } catch (error) {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Could not update the status.",
+      );
+    } finally {
+      setUpdatingId(null);
+    }
+  };
 
   const closePreview = () => setPreview(null);
   const openPreview = (documents: string[], index: number) =>
@@ -250,7 +303,7 @@ const DoctorList = ({ doctors }: { doctors: DoctorType[] }) => {
               </tr>
             </thead>
             <tbody className="divide-y divide-zinc-100 bg-white">
-              {doctors.map((doctor) => (
+              {items.map((doctor) => (
                 <tr
                   key={doctor._id}
                   className="align-top transition-colors hover:bg-zinc-50/60"
@@ -300,9 +353,16 @@ const DoctorList = ({ doctors }: { doctors: DoctorType[] }) => {
                   <td className="px-5 py-4">
                     <div className="flex justify-end">
                       <select
-                        defaultValue={doctor.status}
                         aria-label={`Update status for ${doctor.fullName}`}
-                        className="h-9 rounded-lg border border-zinc-200 bg-white px-3 text-xs font-medium text-zinc-700 outline-none transition focus:border-teal-600 focus:ring-4 focus:ring-teal-600/10"
+                        className="h-9 rounded-lg border border-zinc-200 bg-white px-3 text-xs font-medium text-zinc-700 outline-none transition focus:border-teal-600 focus:ring-4 focus:ring-teal-600/10 disabled:cursor-not-allowed disabled:opacity-60"
+                        disabled={updatingId === doctor._id}
+                        onChange={(event) =>
+                          updateStatus(
+                            doctor,
+                            event.target.value as Status,
+                          )
+                        }
+                        value={doctor.status}
                       >
                         <option value="pending">Pending</option>
                         <option value="approved">Approve</option>
@@ -317,7 +377,7 @@ const DoctorList = ({ doctors }: { doctors: DoctorType[] }) => {
         </div>
 
         <div className="divide-y divide-zinc-100 lg:hidden">
-          {doctors.map((doctor) => (
+          {items.map((doctor) => (
             <article key={doctor._id} className="p-4 sm:p-5">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                 <div className="min-w-0">
@@ -402,8 +462,12 @@ const DoctorList = ({ doctors }: { doctors: DoctorType[] }) => {
                 </label>
                 <select
                   id={`status-${doctor._id}`}
-                  defaultValue={doctor.status}
-                  className="h-10 w-full rounded-lg border border-zinc-200 bg-white px-3 text-sm font-medium text-zinc-700 outline-none transition focus:border-teal-600 focus:ring-4 focus:ring-teal-600/10 sm:w-52"
+                  className="h-10 w-full rounded-lg border border-zinc-200 bg-white px-3 text-sm font-medium text-zinc-700 outline-none transition focus:border-teal-600 focus:ring-4 focus:ring-teal-600/10 disabled:cursor-not-allowed disabled:opacity-60 sm:w-52"
+                  disabled={updatingId === doctor._id}
+                  onChange={(event) =>
+                    updateStatus(doctor, event.target.value as Status)
+                  }
+                  value={doctor.status}
                 >
                   <option value="pending">Pending</option>
                   <option value="approved">Approve</option>

@@ -6,6 +6,7 @@ import { Suspense, useEffect, useState, type FormEvent } from "react";
 import { toast } from "react-toastify";
 
 import { DoctorType } from "@/app/Components/Type/type";
+import { ReportLink } from "@/app/Components/Reports/ReportLink";
 import { useSession } from "@/lib/auth-client";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_BASE_URL;
@@ -139,6 +140,51 @@ const getInitials = (name: string) => {
 const capitalize = (value?: string) =>
   value ? value.charAt(0).toUpperCase() + value.slice(1) : "—";
 
+// Test reports are uploaded straight from the browser to a third-party host;
+// only the returned URL is stored in MongoDB. Catbox is preferred because it
+// serves the PDF inline, so the browser can open it instead of downloading it.
+const uploadPdfReport = async (file: File): Promise<string> => {
+  try {
+    const body = new FormData();
+    body.append("reqtype", "fileupload");
+    body.append("fileToUpload", file);
+
+    const response = await fetch("https://catbox.moe/user/api.php", {
+      method: "POST",
+      body,
+    });
+
+    const url = response.ok ? (await response.text()).trim() : "";
+
+    if (/^https?:\/\//.test(url)) {
+      return url;
+    }
+  } catch {
+    // Fall through to the secondary host.
+  }
+
+  const fallbackBody = new FormData();
+  fallbackBody.append("file", file);
+
+  const fallback = await fetch("https://tmpfiles.org/api/v1/upload", {
+    method: "POST",
+    body: fallbackBody,
+  });
+
+  if (fallback.ok) {
+    const result = (await fallback.json()) as {
+      data?: { url?: string };
+    };
+    const url = result?.data?.url;
+
+    if (typeof url === "string" && url.startsWith("http")) {
+      return url.replace("tmpfiles.org/", "tmpfiles.org/dl/");
+    }
+  }
+
+  throw new Error("Could not upload the PDF report. Please try again.");
+};
+
 const PageSkeleton = () => (
   <div className="flex min-h-64 items-center justify-center">
     <span className="loading loading-bars loading-xl" />
@@ -160,10 +206,43 @@ const MedicalRecordForm = ({
   const [testName, setTestName] = useState("");
   const [testResult, setTestResult] = useState("");
   const [testReportUrl, setTestReportUrl] = useState("");
+  const [uploadingReport, setUploadingReport] = useState(false);
   const [customFields, setCustomFields] = useState<CustomFieldInput[]>([
     { id: "initial", label: "", value: "" },
   ]);
   const [saving, setSaving] = useState(false);
+
+  const handleReportUpload = async (file: File) => {
+    const isPdf =
+      file.type === "application/pdf" ||
+      file.name.toLowerCase().endsWith(".pdf");
+
+    if (!isPdf) {
+      toast.error("Only PDF files are allowed for test reports.");
+      return;
+    }
+
+    if (file.size > 10 * 1024 * 1024) {
+      toast.error("The PDF must be 10 MB or smaller.");
+      return;
+    }
+
+    setUploadingReport(true);
+
+    try {
+      const url = await uploadPdfReport(file);
+      setTestReportUrl(url);
+      toast.success("Test report uploaded.");
+    } catch (uploadError) {
+      toast.error(
+        uploadError instanceof Error
+          ? uploadError.message
+          : "Could not upload the test report.",
+      );
+    } finally {
+      setUploadingReport(false);
+    }
+  };
 
   const updateField = (
     id: string,
@@ -223,6 +302,9 @@ const MedicalRecordForm = ({
             customFields: fields,
             doctorId: doctor._id,
             doctorName: doctor.fullName,
+            actorId: doctor.userId ?? null,
+            actorName: doctor.fullName || "Doctor",
+            actorRole: "doctor",
           }),
         },
       );
@@ -300,13 +382,51 @@ const MedicalRecordForm = ({
               type="text"
               value={testResult}
             />
-            <input
-              className="h-10 w-full rounded-lg border border-zinc-200 bg-white px-3 text-sm text-zinc-900 outline-none transition placeholder:text-zinc-400 focus:border-teal-600 focus:ring-4 focus:ring-teal-600/10"
-              onChange={(event) => setTestReportUrl(event.target.value)}
-              placeholder="Report link (optional)"
-              type="url"
-              value={testReportUrl}
-            />
+            <div className="rounded-lg border border-dashed border-zinc-300 bg-white px-3 py-2.5">
+              <label className="flex flex-col gap-1.5">
+                <span className="text-xs font-medium text-zinc-700">
+                  PDF test report (optional)
+                </span>
+                <input
+                  accept="application/pdf"
+                  className="block w-full text-xs text-zinc-600 file:mr-3 file:rounded-md file:border-0 file:bg-[#e8f5f1] file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-teal-800 hover:file:bg-[#dff1eb]"
+                  disabled={uploadingReport}
+                  onChange={(event) => {
+                    const file = event.target.files?.[0];
+                    if (file) void handleReportUpload(file);
+                    event.target.value = "";
+                  }}
+                  type="file"
+                />
+                <span className="text-[11px] text-zinc-400">
+                  PDF only, up to 10 MB. The file is hosted externally and only
+                  its URL is saved.
+                </span>
+              </label>
+
+              {uploadingReport ? (
+                <p className="mt-2 flex items-center gap-2 text-xs text-teal-700">
+                  <span className="loading loading-spinner loading-xs" />
+                  Uploading report…
+                </p>
+              ) : testReportUrl ? (
+                <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+                  <ReportLink
+                    className="font-medium text-teal-700 underline underline-offset-2"
+                    url={testReportUrl}
+                  >
+                    View uploaded report
+                  </ReportLink>
+                  <button
+                    className="text-zinc-500 underline underline-offset-2 hover:text-red-600"
+                    onClick={() => setTestReportUrl("")}
+                    type="button"
+                  >
+                    Remove
+                  </button>
+                </div>
+              ) : null}
+            </div>
           </div>
         </div>
 
@@ -361,10 +481,14 @@ const MedicalRecordForm = ({
 
       <button
         className="mt-5 inline-flex h-10 w-full items-center justify-center rounded-lg bg-[#0d8a76] px-4 text-sm font-medium text-white transition-colors hover:bg-[#0a7362] disabled:cursor-not-allowed disabled:opacity-60"
-        disabled={saving}
+        disabled={saving || uploadingReport}
         type="submit"
       >
-        {saving ? "Saving…" : "Save medical records"}
+        {uploadingReport
+          ? "Uploading report…"
+          : saving
+            ? "Saving…"
+            : "Save medical records"}
       </button>
     </form>
   );
@@ -395,6 +519,8 @@ const MedicalRecordsContent = () => {
   const [historyLoading, setHistoryLoading] = useState(false);
   const [historyError, setHistoryError] = useState("");
   const [editingBookingId, setEditingBookingId] = useState<string | null>(null);
+  const [patientCode, setPatientCode] = useState("");
+  const [codeLoading, setCodeLoading] = useState(false);
 
   const userId = session?.user?.id;
   const doctorId = doctor?._id;
@@ -651,6 +777,65 @@ const MedicalRecordsContent = () => {
     );
   };
 
+  const handlePatientCodeSearch = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+
+    const code = patientCode.trim();
+
+    if (!code) return;
+
+    setCodeLoading(true);
+
+    try {
+      const response = await fetch(
+        `${API_BASE_URL}/patient-history-by-id/${encodeURIComponent(code)}`,
+      );
+      const result = (await response.json().catch(() => null)) as {
+        success?: boolean;
+        message?: string;
+        data?: {
+          patient: {
+            _id: string;
+            patientId?: string;
+            name?: string;
+            email?: string;
+            image?: string;
+          };
+        };
+      } | null;
+
+      if (!response.ok || !result?.success || !result.data?.patient) {
+        throw new Error(result?.message || "No patient found with that id.");
+      }
+
+      const patient = result.data.patient;
+
+      setPatientUsers((current) => ({
+        ...current,
+        [patient._id]: {
+          _id: patient._id,
+          name: patient.name,
+          email: patient.email,
+          image: patient.image,
+        },
+      }));
+      setSelectedPatientId(patient._id);
+      setEditingBookingId(null);
+      setSearch("");
+      toast.success(
+        `Loaded history for ${patient.name || patient.patientId || "patient"}.`,
+      );
+    } catch (lookupError) {
+      toast.error(
+        lookupError instanceof Error
+          ? lookupError.message
+          : "Could not find that patient.",
+      );
+    } finally {
+      setCodeLoading(false);
+    }
+  };
+
   if (isPending) return <PageSkeleton />;
 
   if (!session?.user) {
@@ -690,6 +875,40 @@ const MedicalRecordsContent = () => {
 
       <div className="grid gap-6 xl:grid-cols-[280px_minmax(0,1fr)]">
         <aside className="rounded-2xl border border-zinc-200/80 bg-white p-4 shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
+          <form
+            className="mb-3 rounded-xl border border-teal-100 bg-[#f5fbf9] p-3"
+            onSubmit={handlePatientCodeSearch}
+          >
+            <label
+              className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-teal-800"
+              htmlFor="patient-code-search"
+            >
+              Search by patient ID
+            </label>
+            <div className="mt-1.5 flex gap-2">
+              <input
+                autoComplete="off"
+                className="h-10 min-w-0 flex-1 rounded-lg border border-zinc-200 bg-white px-3 text-sm text-zinc-900 outline-none transition placeholder:text-zinc-400 focus:border-teal-600 focus:ring-4 focus:ring-teal-600/10"
+                id="patient-code-search"
+                onChange={(event) => setPatientCode(event.target.value)}
+                placeholder="NHIMSPAT…"
+                type="search"
+                value={patientCode}
+              />
+              <button
+                className="inline-flex h-10 shrink-0 items-center justify-center rounded-lg bg-[#0d8a76] px-3 text-xs font-medium text-white transition-colors hover:bg-[#0a7362] disabled:cursor-not-allowed disabled:opacity-60"
+                disabled={codeLoading}
+                type="submit"
+              >
+                {codeLoading ? (
+                  <span className="loading loading-spinner loading-xs" />
+                ) : (
+                  "Find"
+                )}
+              </button>
+            </div>
+          </form>
+
           <label className="block">
             <span className="sr-only">Search patients</span>
             <input
@@ -937,14 +1156,7 @@ const MedicalRecordsContent = () => {
                                       ) : null}
                                       <div className="mt-1 flex flex-wrap items-center gap-2">
                                         {test.reportUrl ? (
-                                          <a
-                                            className="text-[11px] font-medium text-teal-700 underline underline-offset-2"
-                                            href={test.reportUrl}
-                                            rel="noreferrer"
-                                            target="_blank"
-                                          >
-                                            View report
-                                          </a>
+                                          <ReportLink url={test.reportUrl} />
                                         ) : null}
                                         {test.addedBy?.doctorName ? (
                                           <span className="text-[11px] text-zinc-400">

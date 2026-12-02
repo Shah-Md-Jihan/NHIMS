@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useState, useSyncExternalStore } from "react";
-import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
 import { toast } from "react-toastify";
 import { DoctorType } from "@/app/Components/Type/type";
 import { useSession } from "@/lib/auth-client";
@@ -161,10 +162,82 @@ const DoctorBookingPanel = ({ doctor }: DoctorBookingPanelProps) => {
     (option) => option.value === selectedDate,
   )?.label;
 
-  const { data: session } = useSession();
+  const { data: session, isPending } = useSession();
   const router = useRouter();
+  const pathname = usePathname();
 
   const patientId = session?.user?.id;
+  const role = session?.user?.role;
+
+  const selectClassName =
+    "h-11 w-full appearance-none rounded-lg border border-zinc-200 bg-white text-sm text-zinc-700 outline-none transition placeholder:text-zinc-400 focus:border-teal-600 focus:ring-4 focus:ring-teal-600/10";
+
+  // Only registered patients can book. The booking endpoint itself is
+  // unauthenticated, so this gate is the UI contract for who may book.
+  if (isPending) {
+    return (
+      <div className="flex min-h-64 items-center justify-center rounded-2xl border border-teal-100/80 bg-white p-6">
+        <span className="loading loading-bars loading-lg text-teal-700" />
+      </div>
+    );
+  }
+
+  if (!session?.user) {
+    return (
+      <div className="rounded-2xl border border-teal-100/80 bg-white p-5 shadow-[0_10px_30px_-20px_rgba(13,138,118,0.45)] sm:p-6">
+        <h2 className="text-base font-semibold text-zinc-900">
+          Book an appointment
+        </h2>
+        <p className="mt-1 text-xs leading-relaxed text-zinc-500">
+          30-minute consultation · {doctor.specialization}
+        </p>
+        <div className="mt-5 rounded-xl border border-dashed border-teal-200 bg-[#f5fbf9] px-4 py-8 text-center">
+          <p className="text-sm font-medium text-zinc-800">
+            Sign in to book an appointment
+          </p>
+          <p className="mt-1 text-xs text-zinc-500">
+            Create a free patient account or sign in to continue.
+          </p>
+          <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:justify-center">
+            <Link
+              className="inline-flex h-10 items-center justify-center rounded-lg bg-[#0d8a76] px-4 text-sm font-medium text-white transition-colors hover:bg-[#0a7362]"
+              href={`/sign-in?redirect=${encodeURIComponent(pathname)}`}
+            >
+              Sign in
+            </Link>
+            <Link
+              className="inline-flex h-10 items-center justify-center rounded-lg border border-zinc-200 bg-white px-4 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-50"
+              href="/sign-up"
+            >
+              Create account
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (role === "admin" || role === "hospital") {
+    return (
+      <div className="rounded-2xl border border-teal-100/80 bg-white p-5 shadow-[0_10px_30px_-20px_rgba(13,138,118,0.45)] sm:p-6">
+        <h2 className="text-base font-semibold text-zinc-900">
+          Book an appointment
+        </h2>
+        <p className="mt-1 text-xs leading-relaxed text-zinc-500">
+          30-minute consultation · {doctor.specialization}
+        </p>
+        <div className="mt-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-6 text-center">
+          <p className="text-sm font-medium text-amber-900">
+            {role === "admin" ? "Administrator" : "Hospital"} accounts cannot
+            book appointments
+          </p>
+          <p className="mt-1 text-xs text-amber-800">
+            Sign in with a patient account to book a consultation.
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -214,9 +287,6 @@ const DoctorBookingPanel = ({ doctor }: DoctorBookingPanelProps) => {
       toast.error("Something went wrong. Please try again.");
     }
   };
-
-  const selectClassName =
-    "h-11 w-full appearance-none rounded-lg border border-zinc-200 bg-white text-sm text-zinc-700 outline-none transition placeholder:text-zinc-400 focus:border-teal-600 focus:ring-4 focus:ring-teal-600/10";
 
   return (
     <form

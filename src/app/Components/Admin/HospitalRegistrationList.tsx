@@ -763,6 +763,8 @@ const HospitalRegistrationList = () => {
           body: JSON.stringify({
             status: nextStatus,
             reviewedBy: userId ?? null,
+            actorName: session?.user?.name ?? "Administrator",
+            actorRole: session?.user?.role ?? "admin",
           }),
         },
       );

@@ -2,6 +2,8 @@
 
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { toast } from "react-toastify";
 
 import { AuthField } from "../_components/auth-field";
 import { AtSignIcon, ChevronRightIcon, ShieldIcon } from "../_components/icons";
@@ -14,6 +16,7 @@ import { validateSignIn, type SignInValues } from "../_lib/validation";
 import { signIn } from "@/lib/auth-client";
 
 const SignInPage = () => {
+  const router = useRouter();
   const [values, setValues] = useState<SignInValues>({
     email: "",
     password: "",
@@ -23,7 +26,7 @@ const SignInPage = () => {
   >({});
   const [submitted, setSubmitted] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-  const [rememberMe, setRememberMe] = useState(false);
+  const [rememberMe, setRememberMe] = useState(true);
 
   const errors = validateSignIn(values);
   const errorFor = (field: keyof SignInValues) =>
@@ -41,13 +44,30 @@ const SignInPage = () => {
       callbackURL: "/",
     });
 
-    console.log("Sign In response:", data, error);
-
     const firstInvalid = (["email", "password"] as const).find(
       (field) => errors[field],
     );
 
-    if (firstInvalid) document.getElementById(firstInvalid)?.focus();
+    if (firstInvalid) {
+      document.getElementById(firstInvalid)?.focus();
+      return;
+    }
+
+    if (error) {
+      toast.error(error.message || "Could not sign you in. Please try again.");
+      return;
+    }
+
+    if (data) {
+      // The proxy appends ?redirect= when it blocks a private page.
+      const params = new URLSearchParams(window.location.search);
+      const requested = params.get("redirect");
+      const target =
+        requested && requested.startsWith("/") ? requested : "/";
+
+      router.push(target);
+      router.refresh();
+    }
   };
 
   return (
@@ -103,12 +123,12 @@ const SignInPage = () => {
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
             <label className="flex cursor-pointer select-none items-center gap-2.5">
               <input
+                checked={rememberMe}
                 className="peer sr-only"
-                defaultChecked
                 id="remember-me"
                 name="remember-me"
                 type="checkbox"
-                onChange={() => setRememberMe(!rememberMe)}
+                onChange={(event) => setRememberMe(event.target.checked)}
               />
               <span className="flex size-[18px] items-center justify-center rounded-[4px] border border-zinc-300 bg-white transition-colors peer-checked:border-teal-700 peer-checked:bg-teal-700 peer-checked:[&>svg]:opacity-100 peer-focus-visible:ring-4 peer-focus-visible:ring-teal-600/15">
                 <svg

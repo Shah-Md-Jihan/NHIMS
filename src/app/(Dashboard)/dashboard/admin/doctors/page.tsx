@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import DoctorList from "@/app/Components/Admin/DoctorList";
 import { DoctorType } from "@/app/Components/Type/type";
 
@@ -17,7 +18,19 @@ const doctorsData = async (): Promise<{
   return res.json();
 };
 
-export default async function DoctorsPage() {
+const DoctorsSkeleton = () => (
+  <div
+    aria-busy="true"
+    aria-label="Loading doctor applications"
+    className="space-y-6"
+  >
+    <div className="h-16 animate-pulse rounded-xl bg-zinc-100" />
+    <div className="h-20 animate-pulse rounded-2xl border border-zinc-200/80 bg-white" />
+    <div className="h-80 animate-pulse rounded-2xl border border-zinc-200/80 bg-white" />
+  </div>
+);
+
+const DoctorsContent = async () => {
   const { data: doctors = [] } = await doctorsData();
   const specializations = [
     "All Specializations",
@@ -75,5 +88,13 @@ export default async function DoctorsPage() {
 
       <DoctorList doctors={doctors} />
     </div>
+  );
+};
+
+export default function DoctorsPage() {
+  return (
+    <Suspense fallback={<DoctorsSkeleton />}>
+      <DoctorsContent />
+    </Suspense>
   );
 }

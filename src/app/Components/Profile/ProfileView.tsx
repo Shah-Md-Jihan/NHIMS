@@ -19,6 +19,7 @@ const roleLabels: Record<string, string> = {
   admin: "Administrator",
   doctor: "Doctor",
   patient: "Patient",
+  hospital: "Hospital Admin",
 };
 
 const statusStyles: Record<DoctorType["status"], string> = {
@@ -129,12 +130,6 @@ const QuickActionsCard = () => (
       >
         View Prescriptions
       </Link>
-      <Link
-        className="rounded-lg border border-zinc-200 px-4 py-3 text-sm font-medium text-zinc-700 hover:bg-zinc-50"
-        href="/dashboard/patient/lab-reports"
-      >
-        View Diagnostic Reports
-      </Link>
     </div>
   </section>
 );
@@ -215,9 +210,11 @@ const ProfileView = ({ variant }: ProfileViewProps) => {
     const target =
       role === "doctor"
         ? "/dashboard/doctor/profile"
-        : role === "patient"
-          ? "/dashboard/patient/profile"
-          : "/dashboard/admin";
+        : role === "hospital"
+          ? "/dashboard/hospital/profile"
+          : role === "patient"
+            ? "/dashboard/patient/profile"
+            : "/dashboard/admin";
     const current =
       variant === "doctor"
         ? "/dashboard/doctor/profile"
@@ -331,6 +328,16 @@ const ProfileView = ({ variant }: ProfileViewProps) => {
               <InfoRow label="Full name" value={name} />
               <InfoRow label="Email address" value={user.email} />
               <InfoRow label="Role" value={roleLabel} />
+              {user.patientId ? (
+                <InfoRow
+                  label="Patient ID"
+                  value={
+                    <span className="break-all font-mono text-xs">
+                      {user.patientId}
+                    </span>
+                  }
+                />
+              ) : null}
               <InfoRow
                 label="Email status"
                 value={user.emailVerified ? "Verified" : "Not verified"}

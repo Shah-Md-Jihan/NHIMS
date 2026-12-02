@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
+import { Suspense } from "react";
 import "./globals.css";
 import Footer from "./Components/Footer";
 import Header from "./Components/Header";
@@ -21,12 +22,16 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${inter.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col">
-        <Header />
+        <Suspense fallback={null}>
+          <Header />
+        </Suspense>
         {children}
         <ToastContainer />
-        <HideOnDashboard>
-          <Footer />
-        </HideOnDashboard>
+        <Suspense fallback={null}>
+          <HideOnDashboard>
+            <Footer />
+          </HideOnDashboard>
+        </Suspense>
       </body>
     </html>
   );
