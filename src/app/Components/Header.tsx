@@ -10,7 +10,6 @@ const navLinks = [
   { label: "Home", href: "/" },
   { label: "Find Doctors", href: "/doctors" },
   { label: "Hospitals", href: "/hospitals" },
-  { label: "Specialties", href: "/specialties" },
   { label: "About Us", href: "/about" },
   { label: "Contact", href: "/contact" },
 ] as const;
@@ -167,14 +166,14 @@ const Header = () => {
             </Link>
           )}
 
-          <Link
+          {/* <Link
             className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-[#0d8a76] px-3 text-[13px] font-medium text-white shadow-sm transition-colors hover:bg-[#0a7362] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2 sm:px-5 sm:text-sm"
             href="/appointments/book"
           >
             <CalendarIcon className="size-[18px] shrink-0" />
-            <span className="hidden sm:inline">Book appointment</span>
-            <span className="sm:hidden">Book</span>
-          </Link>
+            <span className="hidden sm:inline">Register Hospital</span>
+            <span className="sm:hidden">Register</span>
+          </Link> */}
 
           <button
             aria-controls="mobile-nav"
