@@ -62,8 +62,7 @@ const SignInPage = () => {
       // The proxy appends ?redirect= when it blocks a private page.
       const params = new URLSearchParams(window.location.search);
       const requested = params.get("redirect");
-      const target =
-        requested && requested.startsWith("/") ? requested : "/";
+      const target = requested && requested.startsWith("/") ? requested : "/";
 
       router.push(target);
       router.refresh();
@@ -162,13 +161,6 @@ const SignInPage = () => {
             <ChevronRightIcon className="size-4 transition-transform group-hover:translate-x-0.5" />
           </button>
         </form>
-
-        <div className="mt-7">
-          <AuthDivider>Or continue with</AuthDivider>
-        </div>
-        <div className="mt-4">
-          <SocialAuthButtons />
-        </div>
 
         <p className="mt-6 text-center text-[13px] text-zinc-500">
           Don&apos;t have an account?{" "}

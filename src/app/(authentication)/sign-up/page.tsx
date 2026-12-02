@@ -324,15 +324,8 @@ const SignUpPage = () => {
           </button>
         </form>
 
-        <div className="mt-7">
-          <AuthDivider>Or continue with</AuthDivider>
-        </div>
-        <div className="mt-4">
-          <SocialAuthButtons />
-        </div>
-
         <p className="mt-6 text-center text-[13px] text-zinc-500">
-          Already have an account?{" "}
+          Already have an account?
           <Link
             className="font-semibold text-teal-700 underline-offset-2 hover:text-teal-800 hover:underline"
             href="/sign-in"

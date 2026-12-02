@@ -1,14 +1,17 @@
 import PatientList from "@/app/Components/Admin/PatientList";
 import { PatientType } from "@/app/Components/Type/type";
 import React, { Suspense } from "react";
+import { connection } from "next/server";
 
-// Vercel build-এ Static Prerendering Bypass করার জন্য dynamic export যোগ করা হয়েছে
-export const dynamic = "force-dynamic";
+// ১. export const dynamic = "force-dynamic"; কেটে ফেলুন!
 
 const patientsData = async (): Promise<{
   success: boolean;
   data: PatientType[];
 }> => {
+  // connection() ডাকলে Next.js 16 এই রুটকে বিল্ড টাইমে প্রীরেন্ডার না করে রানটাইম অন-ডিমান্ড প্রীরেন্ডার করবে
+  await connection();
+
   const baseUrl =
     process.env.NEXT_PUBLIC_API_URL || process.env.NEXT_PUBLIC_BASE_URL;
 
@@ -18,7 +21,7 @@ const patientsData = async (): Promise<{
 
   try {
     const res = await fetch(`${baseUrl}/patients`, {
-      next: { revalidate: 2000 },
+      cache: "no-store", // cacheComponents-এর সাথে dynamic fetch নিশ্চিত করার জন্য
     });
 
     if (!res.ok) {
