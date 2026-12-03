@@ -44,7 +44,7 @@ const SignUpPage = () => {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [photo, setPhoto] = useState<PhotoSelection | null>(null);
   const [photoError, setPhotoError] = useState<string | undefined>();
-  const [imgURL, setImgURL] = useState<string | null>(null);
+  const [imgURL, setImgURL] = useState<string>("");
 
   useEffect(() => {
     if (!photo) return;
